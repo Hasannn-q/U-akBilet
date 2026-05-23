@@ -1,0 +1,252 @@
+﻿@model List<WebApplication5.Models.Flight>
+@{
+    ViewBag.Title = "Hasan Airlines | Yönetim Paneli";
+    var isAdmin = Session["IsAdmin"] != null && Session["IsAdmin"].ToString() == "true";
+    var allSeats = ViewBag.AllSeats as List<WebApplication5.Models.Seat> ?? new List<WebApplication5.Models.Seat>();
+}
+
+@if (!isAdmin)
+{
+    <script>window.location.href = '@Url.Action("Index", "Flight")';</script>
+}
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<div class="min-h-screen bg-slate-50 font-sans pb-20">
+    <nav class="bg-slate-900 text-white p-5 shadow-2xl flex justify-between items-center border-b-4 border-orange-500 sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-orange-600 rounded-xl flex items-center justify-center font-black shadow-lg italic">H</div>
+            <h1 class="text-xl font-black tracking-widest uppercase italic text-orange-500">Hasan Airlines Dashboard</h1>
+        </div>
+        <div class="flex gap-4">
+            <a href="@Url.Action("Index", "Flight")" class="bg-slate-700 hover:bg-slate-600 px-6 py-2 rounded-xl text-xs font-bold transition-all shadow-md italic uppercase">
+                ← Ana Sayfa
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-10 space-y-12">
+
+        <div class="bg-white rounded-[40px] shadow-2xl p-10 border border-slate-200">
+            <div class="flex items-center gap-4 mb-2">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white text-lg font-black shadow-md">✈️</div>
+                <div>
+                    <h3 class="text-2xl font-black text-slate-800 uppercase italic">Yeni Sefer Tanımlama Paneli</h3>
+                    <p class="text-[10px] font-black text-slate-400 uppercase italic">Aşağıdaki ilişkisel alanları girerek yeni bir uçuş tanımla ve kabin şemasını otomatik döşe patron</p>
+                </div>
+            </div>
+
+            <form action="@Url.Action("AddFlight", "Flight")" method="post" class="mt-8 space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">Uçuş Numarası</label>
+                        <input name="FlightNumber" type="text" placeholder="Örn: TK1903" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none transition-all shadow-inner" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">Bilet Başlangıç Ücreti</label>
+                        <input name="BasePrice" type="number" placeholder="Örn: 1500" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none transition-all shadow-inner" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">İlişkisel Uçuş Sınıfı</label>
+                        <select name="localFlightType" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none cursor-pointer shadow-inner">
+                            <option value="Economy">Economy</option>
+                            <option value="Business">Business</option>
+                            <option value="First Class">First Class</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">Kalkış Yeri (Şehir)</label>
+                        <input name="Departure" type="text" placeholder="Örn: İstanbul" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none transition-all shadow-inner" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">Varış Yeri (Şehir)</label>
+                        <input name="Arrival" type="text" placeholder="Örn: Bursa" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none transition-all shadow-inner" required>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block italic">Uçuş Tarihi ve Saati</label>
+                        <input name="FlightDate" type="datetime-local" class="bg-slate-50 border-2 p-4 rounded-2xl w-full font-bold focus:border-blue-600 outline-none transition-all shadow-inner" required>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white px-12 py-4 rounded-2xl font-black uppercase shadow-lg transition-all italic tracking-wider active:scale-95">
+                        🚀 Uçuşu ve Kabin Planını Sisteme Çak
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white rounded-[40px] shadow-2xl overflow-hidden border border-slate-200">
+            <div class="p-8 bg-slate-800 text-white flex justify-between items-center border-b-4 border-orange-500">
+                <h3 class="text-2xl font-black italic uppercase tracking-tighter">Bilet Onay Talepleri</h3>
+                <span class="bg-orange-500 text-[10px] px-3 py-1 rounded-full font-black uppercase shadow-lg">BEKLEYEN: @allSeats.Count(s => s.Status == "Pending")</span>
+            </div>
+            <div class="p-4 max-h-[400px] overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b">
+                            <th class="p-4 italic">Yolcu Adı</th>
+                            <th class="p-4 italic">Uçuş ID</th>
+                            <th class="p-4 italic">Koltuk No</th>
+                            <th class="p-4 text-right italic">İşlemler ve Ret Gerekçesi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var seat in allSeats.Where(s => s.Status == "Pending"))
+                        {
+                            <tr class="hover:bg-amber-50/50 transition-all">
+                                <td class="p-4 font-black text-slate-700 uppercase italic">@seat.OccupantName</td>
+                                <td class="p-4 font-bold text-blue-600">#@seat.FlightId</td>
+                                <td class="p-4 font-black text-lg text-slate-800 italic">@seat.Id</td>
+                                <td class="p-4 text-right flex justify-end items-center gap-3">
+                                    <button onclick="confirmBooking(@seat.AutoId)" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-[9px] font-black uppercase shadow-lg transition-all active:scale-95">ONAYLA</button>
+
+                                    <div class="flex items-center gap-1.5 border-l pl-3 border-slate-200">
+                                        <input id="note_@seat.AutoId" type="text" placeholder="Ret gerekçesi gir..." class="bg-slate-100 border border-slate-300 p-2 rounded-xl text-xs font-bold focus:border-red-500 outline-none w-44 tracking-tight shadow-inner italic">
+                                        <button onclick="inlineReject(@seat.AutoId)" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2.5 rounded-xl text-[9px] font-black uppercase shadow-lg transition-all active:scale-95">REDDET</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        @if (!allSeats.Any(s => s.Status == "Pending"))
+                        {
+                            <tr><td colspan="4" class="p-10 text-center text-slate-400 font-bold italic uppercase tracking-widest">Bekleyen talep yok patron!</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-[40px] shadow-2xl overflow-hidden border border-slate-200">
+            <div class="p-8 bg-slate-800 text-white flex justify-between items-center border-b-4 border-blue-500">
+                <h3 class="text-2xl font-black italic uppercase tracking-tighter">Bilet İşlem Geçmişi & Raporlama</h3>
+                <div class="flex gap-2 text-[9px] font-black uppercase">
+                    <span class="bg-emerald-500 px-2.5 py-1 rounded-full text-white">ONAYLI: @allSeats.Count(s => s.Status == "Confirmed")</span>
+                    <span class="bg-red-500 px-2.5 py-1 rounded-full text-white">REDDEDİLEN: @allSeats.Count(s => s.Status == "Rejected")</span>
+                    <span class="bg-blue-500 px-2.5 py-1 rounded-full text-white">GÜNCELLENEN: @allSeats.Count(s => s.Status == "Updated")</span>
+                </div>
+            </div>
+            <div class="p-4 max-h-[400px] overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-[10px] font-black text-slate-400 uppercase tracking-widest border-b">
+                            <th class="p-4 italic">Yolcu Adı</th>
+                            <th class="p-4 italic">Uçuş ID</th>
+                            <th class="p-4 italic">Koltuk No</th>
+                            <th class="p-4 italic">Durum Bilgisi</th>
+                            <th class="p-4 italic">Açıklama / Sistem Notu</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach (var seat in allSeats.Where(s => s.Status == "Confirmed" || s.Status == "Rejected" || s.Status == "Updated"))
+                        {
+                            string statusColor = "text-emerald-600 bg-emerald-50 border-emerald-200";
+                            if (seat.Status == "Rejected") { statusColor = "text-red-600 bg-red-50 border-red-200"; }
+                            if (seat.Status == "Updated") { statusColor = "text-blue-600 bg-blue-50 border-blue-200"; }
+
+                            <tr class="hover:bg-slate-50 transition-all">
+                                <td class="p-4 font-black text-slate-700 uppercase italic">@seat.OccupantName</td>
+                                <td class="p-4 font-bold text-blue-600">#@seat.FlightId</td>
+                                <td class="p-4 font-black text-lg text-slate-800 italic">@seat.Id</td>
+                                <td class="p-4">
+                                    <span class="px-3 py-1 rounded-full text-[9px] font-black uppercase border @statusColor">
+                                        @(seat.Status == "Confirmed" ? "Onaylandı" : seat.Status == "Rejected" ? "Reddedildi" : "Koltuk Değişti")
+                                    </span>
+                                </td>
+                                <td class="p-4 text-xs font-medium text-slate-500 italic">
+                                    @if (seat.Status == "Rejected")
+                                    {
+                                        <span class="text-red-700 font-bold">"Ret Nedeni: @seat.AdminNote"</span>
+                                    }
+                                    else if (seat.Status == "Updated")
+                                    {
+                                        <span class="text-blue-600 font-bold">Kullanıcı koltuk numarasını revize etti patron.</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-emerald-600">Bilet uçuşa hazır, işlem temiz.</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!allSeats.Any(s => s.Status == "Confirmed" || s.Status == "Rejected" || s.Status == "Updated"))
+                        {
+                            <tr><td colspan="5" class="p-10 text-center text-slate-400 font-bold italic uppercase tracking-widest">Henüz işlem geçmişi raporu yok patron!</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-[40px] shadow-2xl p-10 border border-slate-200">
+            <h2 class="text-3xl font-black text-slate-800 uppercase italic mb-8 border-l-8 border-blue-600 pl-6">Aktif Sefer Listesi</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach (var flight in Model)
+                {
+                    <div class="bg-slate-50 border-2 border-slate-100 p-6 rounded-[35px] relative group hover:border-blue-500 transition-all">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex gap-2 items-center">
+                                <span class="bg-slate-900 text-white px-3 py-1 rounded-lg text-[10px] font-black">@flight.FlightNumber</span>
+
+                                @{
+                                    string typeClass = "bg-slate-100 text-slate-600 border-slate-200";
+                                    if (flight.FlightType == "Business") { typeClass = "bg-purple-100 text-purple-600 border-purple-200"; }
+                                    if (flight.FlightType == "First Class") { typeClass = "bg-amber-100 text-amber-600 border-amber-200"; }
+                                }
+                                <span class="border px-2.5 py-0.5 rounded-md text-[8px] font-black uppercase tracking-tighter @typeClass">@flight.FlightType</span>
+                            </div>
+                            <span class="text-[10px] font-black text-blue-600 uppercase italic">ID: #@flight.Id</span>
+                        </div>
+                        <p class="font-black text-slate-800 text-xl italic uppercase">@flight.Departure → @flight.Arrival</p>
+                        <p class="text-xs text-slate-400 font-bold mt-1 uppercase italic">@flight.FlightDate.ToString("g")</p>
+
+                        <div class="mt-6 flex flex-col gap-3 border-t pt-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-lg font-black text-slate-800">@flight.BasePrice.ToString("C2")</span>
+                                <span class="text-[9px] font-bold text-slate-400 italic">@allSeats.Count(s => s.FlightId == flight.Id && s.IsOccupied) Dolu Koltuk</span>
+                            </div>
+
+                            <a href="@Url.Action("FlightReport", "Flight", new { flightId = flight.Id })"
+                               class="w-full bg-slate-900 text-white py-3 rounded-2xl text-[10px] font-black uppercase text-center hover:bg-slate-800 transition-all shadow-lg italic tracking-widest active:scale-95">
+                                📋 Uçuş Dökümünü Al
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function confirmBooking(aId) {
+        if (confirm("Bu bileti onaylıyor musun patron?")) {
+            fetch('@Url.Action("ConfirmBooking", "Flight")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `autoId=${aId}`
+            }).then(() => location.reload());
+        }
+    }
+
+    // YENİ VE JİLET GİBİ SABİT SATIR İÇİ RET MEKANİZMASI (POPUP'SIZ)
+    function inlineReject(aId) {
+        const inputElement = document.getElementById(`note_${aId}`);
+        const note = inputElement ? inputElement.value : "";
+
+        if (!note) {
+            alert("Bir ret sebebi yazman lazım patron!");
+            if (inputElement) inputElement.focus();
+            return;
+        }
+
+        fetch('@Url.Action("RejectBooking", "Flight")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `autoId=${aId}&note=${encodeURIComponent(note)}`
+        }).then(() => location.reload());
+    }
+</script>

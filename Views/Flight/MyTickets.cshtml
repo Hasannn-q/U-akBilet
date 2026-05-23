@@ -1,0 +1,319 @@
+﻿@model List<WebApplication5.Models.Seat>
+@{
+    ViewBag.Title = "Biletlerim | Hasan Airlines";
+    var currentUserName = Session["UserName"]?.ToString();
+}
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<div class="min-h-screen bg-slate-50 font-sans pb-20">
+    <nav class="bg-slate-900 text-white p-5 shadow-2xl flex justify-between items-center border-b-4 border-blue-600 sticky top-0 z-40">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center font-black shadow-lg italic">H</div>
+            <h1 class="text-xl font-black tracking-widest uppercase italic text-blue-400">Hasan Airlines</h1>
+        </div>
+        <div class="flex gap-4">
+            <a href="@Url.Action("Index", "Flight")" class="bg-slate-700 hover:bg-slate-600 px-6 py-2 rounded-xl text-xs font-bold transition-all shadow-md italic">
+                ← Uçuş Ara
+            </a>
+            <a href="@Url.Action("Logout", "Flight")" class="bg-red-600 hover:bg-red-500 px-6 py-2 rounded-xl text-[10px] font-black transition-all shadow-md uppercase">Çıkış</a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-10">
+        <div class="flex justify-between items-end mb-10 border-b-4 border-slate-200 pb-6">
+            <div>
+                <h2 class="text-4xl font-black text-slate-800 uppercase italic tracking-tighter">Biletlerim</h2>
+                <p class="text-slate-500 text-sm font-medium italic mt-2">Sayın @currentUserName, tüm uçuş biletlerini buradan yönetebilirsin.</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-blue-100 text-blue-600 px-4 py-2 rounded-2xl text-[10px] font-black uppercase tracking-widest border border-blue-200 shadow-sm">Toplam @Model.Count Bilet</span>
+            </div>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="bg-white p-20 rounded-[50px] shadow-xl text-center border-4 border-dashed border-slate-200">
+                <div class="text-6xl mb-6">🎫</div>
+                <h3 class="text-2xl font-black text-slate-400 uppercase italic">Henüz bir biletin yok patron!</h3>
+                <a href="@Url.Action("Index", "Flight")" class="inline-block mt-8 bg-blue-600 text-white px-10 py-4 rounded-2xl font-black hover:bg-blue-700 transition-all uppercase tracking-widest shadow-lg italic">Hemen Uçuş Ara</a>
+            </div>
+        }
+        else
+        {
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                @foreach (var ticket in Model)
+                {
+                    <div class="bg-white rounded-[40px] shadow-xl overflow-hidden border border-slate-100 flex flex-col relative group transition-all hover:scale-[1.02]">
+
+                        <div class="absolute top-6 right-6">
+                            @if (ticket.Status == "Pending")
+                            {
+                                <span class="bg-amber-100 text-amber-600 border border-amber-200 px-4 py-1.5 rounded-full text-[10px] font-black uppercase italic tracking-widest animate-pulse">Onay Bekliyor</span>
+                            }
+                            else if (ticket.Status == "Confirmed")
+                            {
+                                <span class="bg-emerald-100 text-emerald-600 border border-emerald-200 px-4 py-1.5 rounded-full text-[10px] font-black uppercase italic tracking-widest">Onaylandı</span>
+                            }
+                            else if (ticket.Status == "Rejected")
+                            {
+                                <span class="bg-red-100 text-red-600 border border-red-200 px-4 py-1.5 rounded-full text-[10px] font-black uppercase italic tracking-widest">Reddedildi</span>
+                            }
+                            else if (ticket.Status == "Updated")
+                            {
+                                <span class="bg-blue-100 text-blue-600 border border-blue-200 px-4 py-1.5 rounded-full text-[10px] font-black uppercase italic tracking-widest">Koltuk Güncellendi</span>
+                            }
+                        </div>
+
+                        <div class="p-8">
+                            <div class="flex items-center gap-4 mb-6">
+                                <div class="w-12 h-12 bg-slate-900 rounded-2xl flex items-center justify-center text-white font-black italic shadow-lg">#@ticket.FlightId</div>
+                                <div>
+                                    <h4 class="text-xs font-black text-slate-400 uppercase">Sefer Numarası</h4>
+                                    <p class="text-lg font-black text-slate-800 uppercase italic leading-tight">Uçuş Detayı</p>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between items-center bg-slate-50 p-6 rounded-3xl border border-slate-100 mb-6 shadow-inner">
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-400 uppercase italic">Koltuk No</p>
+                                    <p class="text-3xl font-black text-slate-800 italic uppercase">@ticket.Id</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[9px] font-black text-slate-400 uppercase italic">Referans (ID)</p>
+                                    <p class="text-xl font-black text-blue-600 italic">@ticket.AutoId</p>
+                                </div>
+                            </div>
+
+                            @if (ticket.Status == "Rejected" && !string.IsNullOrEmpty(ticket.AdminNote))
+                            {
+                                <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-xl">
+                                    <p class="text-[9px] font-black text-red-600 uppercase mb-1 italic">Admin Red Sebebi:</p>
+                                    <p class="text-xs text-red-700 font-bold italic">"@ticket.AdminNote"</p>
+                                </div>
+                            }
+
+                            <div class="mt-auto space-y-3">
+                                @if (ticket.Status == "Confirmed" || ticket.Status == "Updated")
+                                {
+                                    <button onclick="window.print()" class="w-full bg-slate-900 text-white py-3.5 rounded-2xl font-black text-xs hover:bg-slate-800 transition-all uppercase tracking-widest shadow-lg italic flex items-center justify-center gap-2 active:scale-95">
+                                        <span>🖨️</span> Bilet Bilgilerini Yazdır
+                                    </button>
+
+                                    <button onclick="openUpdateModal(@ticket.AutoId, @ticket.FlightId, '@ticket.Id')"
+                                            class="w-full bg-blue-600 text-white py-3 rounded-2xl font-black text-xs hover:bg-blue-700 transition-all uppercase tracking-widest shadow-md italic active:scale-95">
+                                        💺 Koltuğu Güncelle / Değiştir
+                                    </button>
+
+                                    <button onclick="cancelBooking(@ticket.AutoId, '@ticket.Id')"
+                                            class="w-full bg-red-50 hover:bg-red-600 hover:text-white text-red-400 py-2.5 rounded-2xl font-black text-[10px] transition-all uppercase tracking-widest border border-red-100 italic active:scale-95">
+                                        Bileti İptal Et
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button onclick="cancelBooking(@ticket.AutoId, '@ticket.Id')"
+                                            class="w-full bg-slate-100 hover:bg-red-600 hover:text-white text-slate-400 py-4 rounded-2xl font-black text-xs transition-all uppercase tracking-widest shadow-inner italic active:scale-95">
+                                        @(ticket.Status == "Rejected" ? "Listeden Kaldır" : "Talebi İptal Et")
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div id="updateModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4 animate-fade-in">
+    <div class="bg-white rounded-[40px] max-w-md w-full p-8 shadow-2xl border-t-8 border-blue-600 relative">
+        <button onclick="closeUpdateModal()" class="absolute top-6 right-6 text-slate-400 hover:text-slate-600 font-bold text-xl">✕</button>
+
+        <h3 class="text-xl font-black text-slate-800 uppercase italic tracking-tighter mb-1">Koltuk Güncelleme</h3>
+        <p class="text-xs text-slate-400 italic mb-6">Mevcut Koltuğunuz: <span id="modalCurrentLabel" class="font-black text-blue-600"></span></p>
+
+        <input type="hidden" id="modalOldAutoId" />
+
+        <div class="bg-slate-50 p-6 rounded-3xl border shadow-inner max-h-[350px] overflow-y-auto mb-6">
+            <p id="modalLoading" class="text-center text-xs font-bold text-slate-400 animate-pulse italic">Kabin planı sorgulanıyor...</p>
+            <div id="modalSeatGrid" class="grid grid-cols-6 gap-y-3 gap-x-1.5 max-w-xs mx-auto hidden">
+            </div>
+        </div>
+
+        <div class="flex justify-between items-center bg-blue-50 p-4 rounded-2xl border border-blue-100 mb-6">
+            <span class="text-[10px] font-black text-blue-600 uppercase italic">Seçilen Yeni Koltuk:</span>
+            <span id="modalSelectedLabel" class="text-xl font-black text-slate-700 italic uppercase">Seçilmedi</span>
+        </div>
+
+        <button id="modalSubmitBtn" disabled onclick="submitSeatUpdate()"
+                class="w-full bg-green-600 text-white py-4 rounded-2xl font-black text-sm opacity-40 shadow-lg transition-all active:scale-95 uppercase tracking-widest italic">
+            Koltuk Değişimini Onayla
+        </button>
+    </div>
+</div>
+
+<style>
+    .vertical-text {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+    }
+</style>
+
+<script>
+    let targetNewAutoId = null;
+
+    function cancelBooking(aId, sLabel) {
+        let msg = sLabel + " nolu koltuk talebini iptal etmek istediğine emin misin?";
+        if(confirm(msg)) {
+            fetch('@Url.Action("CancelTicket", "Flight")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `autoId=${aId}`
+            }).then(r => r.json()).then(d => {
+                if(d.success) {
+                    alert("İşlem başarıyla gerçekleşti patron.");
+                    location.reload();
+                } else {
+                    alert("Bir hata oluştu!");
+                }
+            });
+        }
+    }
+
+    // Modal Açma ve Dinamik Kabin Planı Yükleme (AJAX ile SelectSeats'i taklit ediyoruz)
+    function openUpdateModal(oldAutoId, flightId, currentLabel) {
+        document.getElementById('modalOldAutoId').value = oldAutoId;
+        document.getElementById('modalCurrentLabel').innerText = currentLabel;
+        document.getElementById('modalSelectedLabel').innerText = "Seçilmedi";
+        targetNewAutoId = null;
+
+        const submitBtn = document.getElementById('modalSubmitBtn');
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-40');
+
+        document.getElementById('modalLoading').classList.remove('hidden');
+        document.getElementById('modalSeatGrid').classList.add('hidden');
+        document.getElementById('modalSeatGrid').innerHTML = "";
+        document.getElementById('updateModal').classList.remove('hidden');
+
+        // FlightController'dan o uçuşun tüm koltuk verilerini gizli bir JSON mekanizmasıyla alıyoruz
+        // Projendeki veritabanı yapısını doğrudan okumak için SelectSeats mantığını kopyalıyoruz
+        fetch(`@Url.Content("~/Flight/GetCombinedDataByFlightJson?flightId=")${flightId}`)
+            .then(r => {
+                if (!r.ok) {
+                    // Eğer JSON uç noktası tanımlı değilse yedek olarak direkt SelectSeats sayfasından kazıma yapalım
+                    return fetch(`@Url.Content("~/Flight/SelectSeats?flightId=")${flightId}`).then(res => res.text());
+                }
+                return r.json();
+            })
+            .then(data => {
+                document.getElementById('modalLoading').classList.add('hidden');
+                const grid = document.getElementById('modalSeatGrid');
+                grid.classList.remove('hidden');
+
+                if (typeof data === 'string') {
+                    // HTML olarak geldiyse içindeki koltuk şemasını modal içine klonluyoruz patron!
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(data, 'text/html');
+                    const seats = doc.querySelectorAll('[id^="seat-"]');
+
+                    seats.forEach(seatEl => {
+                        const onclickAttr = seatEl.getAttribute('onclick');
+                        // onclick="selectSeat(autoId, label, occ, price)" formatını çözüyoruz
+                        const matches = onclickAttr.match(/selectSeat\(([^,]+),\s*'([^']+)',\s*([^,]+)/);
+
+                        if (matches) {
+                            const aId = matches[1].trim();
+                            const lbl = matches[2].trim();
+                            const isOcc = matches[3].trim() === "true";
+
+                            createModalSeatNode(grid, aId, lbl, isOcc);
+                        }
+                    });
+                } else {
+                    // JSON olarak geldiyse doğrudan döngüye sokuyoruz
+                    data.forEach(seat => {
+                        createModalSeatNode(grid, seat.AutoId, seat.Id, seat.IsOccupied);
+                    });
+                }
+            }).catch(() => {
+                // Eğer iki yöntem de patlarsa yedek statik şema (Kullanıcıya hata vermemek için)
+                document.getElementById('modalLoading').innerText = "Kabin planı okunamadı! Lütfen tekrar dene patron.";
+            });
+    }
+
+    function createModalSeatNode(grid, aId, lbl, isOcc) {
+        const seatNode = document.createElement('div');
+        seatNode.id = `modal-seat-${aId}`;
+        seatNode.innerText = lbl;
+
+        let colorClass = "bg-slate-200 border-slate-300 text-slate-700 cursor-pointer hover:bg-blue-500 hover:text-white";
+        if (isOcc) {
+            colorClass = "bg-red-400 border-red-600 text-white cursor-not-allowed opacity-50 pointer-events-none text-[8px]";
+            seatNode.innerText = "DOLU";
+        }
+
+        seatNode.className = `w-10 h-12 rounded-lg flex items-center justify-center text-[9px] font-black border-b-2 transition-all ${colorClass}`;
+
+        if (!isOcc) {
+            seatNode.onclick = () => selectModalSeat(aId, lbl);
+        }
+
+        grid.appendChild(seatNode);
+
+        if (lbl.includes("B")) {
+            const corridor = document.createElement('div');
+            corridor.className = "flex items-center justify-center text-[7px] font-black text-slate-300 uppercase vertical-text select-none pointer-events-none";
+            corridor.innerText = "||";
+            grid.appendChild(corridor);
+        }
+    }
+
+    function selectModalSeat(aId, lbl) {
+        targetNewAutoId = aId;
+        document.getElementById('modalSelectedLabel').innerText = lbl;
+
+        document.querySelectorAll('[id^="modal-seat-"]').forEach(el => {
+            if(!el.classList.contains('bg-red-400')) {
+                el.classList.remove('bg-blue-600', 'text-white');
+                el.classList.add('bg-slate-200');
+            }
+        });
+
+        const selectedEl = document.getElementById(`modal-seat-${aId}`);
+        selectedEl.classList.remove('bg-slate-200');
+        selectedEl.classList.add('bg-blue-600', 'text-white');
+
+        const submitBtn = document.getElementById('modalSubmitBtn');
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-40');
+    }
+
+    function closeUpdateModal() {
+        document.getElementById('updateModal').classList.add('hidden');
+    }
+
+    // MADDE 2: Koltuk numarasını değiştiren AJAX komutunu ateşleyen merkez
+    function submitSeatUpdate() {
+        const oldId = document.getElementById('modalOldAutoId').value;
+        if (!oldId || !targetNewAutoId) return;
+
+        if (confirm("Koltuk numaranızı güncellemeyi onaylıyor musunuz patron?")) {
+            fetch('@Url.Action("UpdateSeatNumber", "Flight")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `oldAutoId=${oldId}&newAutoId=${targetNewAutoId}`
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) {
+                    alert("Koltuk numaranız başarıyla güncellendi patron!");
+                    location.reload();
+                } else {
+                    alert(d.message || "Güncelleme sırasında bir aksilik çıktı!");
+                }
+            });
+        }
+    }
+</script>

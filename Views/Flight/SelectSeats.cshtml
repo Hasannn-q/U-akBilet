@@ -1,0 +1,164 @@
+﻿@model List<WebApplication5.Models.Seat>
+@{
+    var isUserLoggedIn = Session["UserId"] != null;
+    var currentUserName = Session["UserName"]?.ToString();
+    var flightId = ViewBag.FlightId;
+    ViewBag.Title = "Hasan Airlines | Koltuk Seçimi";
+}
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<nav class="bg-slate-900 text-white p-5 flex justify-between items-center shadow-2xl sticky top-0 z-40 border-b-4 border-blue-600">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center font-black shadow-lg italic">H</div>
+        <h1 class="text-2xl font-black italic text-blue-400 tracking-tighter uppercase">HASAN AIRLINES</h1>
+    </div>
+    <div class="flex items-center gap-6">
+        <a href="@Url.Action("Index", "Flight")" class="text-xs font-bold text-slate-400 hover:text-white transition uppercase">← Uçuş Listesi</a>
+        <div class="flex items-center gap-3 bg-slate-800 p-1.5 rounded-xl border border-slate-700 shadow-inner">
+            <span class="text-[10px] font-black text-green-400 uppercase italic px-2 tracking-tighter">@currentUserName</span>
+            <a href="@Url.Action("Logout", "Flight")" class="text-[9px] bg-red-600 px-3 py-1.5 rounded-lg text-white font-black hover:bg-red-500 transition shadow-md uppercase tracking-widest">Çıkış</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container mx-auto p-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
+    <div class="lg:col-span-2 bg-white p-10 rounded-[60px] shadow-2xl border-x-[16px] border-slate-50 relative">
+        <div class="absolute -top-5 left-1/2 -translate-x-1/2 w-32 h-10 bg-slate-100 rounded-b-full border-t-4 border-slate-200"></div>
+        <h2 class="text-center text-2xl font-black mb-10 text-slate-700 tracking-widest uppercase italic border-b pb-4">Sefer No: #@flightId - Kabin Planı</h2>
+
+        <div class="max-h-[600px] overflow-y-auto pr-4 custom-scrollbar relative">
+            <div class="grid grid-cols-6 gap-y-4 gap-x-2 max-w-sm mx-auto">
+                @foreach (var seat in Model)
+                {
+                    var isOcc = seat.IsOccupied;
+                    var status = seat.Status;
+
+                    // Renk Mantığı
+                    var colorClass = "bg-slate-100 border-slate-300 hover:bg-blue-500 hover:text-white cursor-pointer hover:scale-110";
+                    if (isOcc)
+                    {
+                        colorClass = (status == "Pending")
+                            ? "bg-orange-500 border-orange-700 text-white cursor-not-allowed opacity-70"
+                            : "bg-red-500 border-red-700 text-white cursor-not-allowed opacity-60 scale-95";
+                    }
+
+                    <div id="seat-@seat.AutoId"
+                         onclick="selectSeat(@seat.AutoId, '@seat.Id', @isOcc.ToString().ToLower(), '@seat.Price.ToString("0.##")')"
+                         class="w-12 h-14 rounded-xl flex items-center justify-center text-[10px] font-black border-b-4 transition-all shadow-sm @colorClass">
+                        @seat.Id
+                    </div>
+
+                    if (seat.Id.Contains("B"))
+                    {
+                        <div class="flex items-center justify-center text-[8px] font-bold text-slate-300 uppercase vertical-text select-none pointer-events-none">KORİDOR</div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <div class="bg-white p-8 rounded-3xl shadow-xl border-l-8 border-blue-600 sticky top-32">
+            <h3 class="font-black text-slate-800 uppercase italic text-lg mb-4 tracking-tighter">Bilet Talebi</h3>
+
+            <div id="info" class="py-6 border-y border-slate-50 text-sm text-slate-400 italic font-medium">
+                Lütfen kabin içinden bir koltuk seç patron...
+            </div>
+
+            <div class="mt-6 p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                <p class="text-[10px] font-black text-blue-600 uppercase mb-1 italic">Bilgilendirme:</p>
+                <p class="text-[11px] text-slate-500 font-medium leading-relaxed italic">
+                    Seçtiğin bilet admin onayına düşecektir. Onay sonrası biletlerim kısmından döküm alabilirsin.
+                </p>
+            </div>
+
+            <button id="buyBtn" disabled onclick="confirmBooking()"
+                    class="w-full mt-6 bg-green-600 text-white py-5 rounded-2xl font-black text-lg opacity-40 shadow-lg transition-all active:scale-95 uppercase tracking-widest italic">
+                Onaya Gönder
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .custom-scrollbar::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .vertical-text {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+    }
+</style>
+
+<script>
+    let selectedAutoId = null;
+    let selectedSeatLabel = "";
+
+    function selectSeat(autoId, label, occ, price) {
+        if (occ) return;
+
+        selectedAutoId = autoId;
+        selectedSeatLabel = label;
+
+        // Diğer seçimleri temizle
+        document.querySelectorAll('[id^="seat-"]').forEach(el => {
+            if(!el.classList.contains('bg-red-500') && !el.classList.contains('bg-orange-500')) {
+                el.classList.remove('bg-blue-600', 'text-white', 'scale-110');
+                el.classList.add('bg-slate-100');
+            }
+        });
+
+        // Seçileni parlat
+        const el = document.getElementById('seat-' + autoId);
+        el.classList.remove('bg-slate-100');
+        el.classList.add('bg-blue-600', 'text-white', 'scale-110');
+
+        // Fiyat Bilgisini Güncelle (Artık 0 değil!)
+        document.getElementById('info').innerHTML = `
+            <div class="flex justify-between items-center py-2 border-b border-slate-50">
+                <span class="text-xs text-slate-400 uppercase font-black italic">Seçili Koltuk:</span>
+                <b class="text-slate-800 text-2xl font-black italic uppercase">${label}</b>
+            </div>
+            <div class="flex justify-between items-center py-4">
+                <span class="text-xs text-slate-400 uppercase font-black italic">Bilet Ücreti:</span>
+                <b class="text-blue-600 font-black text-2xl italic">${price} ₺</b>
+            </div>
+        `;
+
+        const btn = document.getElementById('buyBtn');
+        btn.disabled = false;
+        btn.classList.remove('opacity-40');
+    }
+
+    function confirmBooking() {
+        if(!selectedAutoId) return;
+        if(confirm(selectedSeatLabel + " nolu koltuk için onay bekleyen bir talep oluşturuyoruz. Onaylıyor musun?")) {
+            fetch('@Url.Action("BookSeat", "Flight")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `autoId=${selectedAutoId}`
+            })
+            .then(r => r.json())
+            .then(d => {
+                if(d.success) {
+                    alert("Talebin iletildi patron. Admin onayını bekle!");
+                    location.href = '@Url.Action("MyTickets", "Flight")';
+                } else {
+                    alert(d.message || "Bir aksilik çıktı!");
+                }
+            });
+        }
+    }
+</script>

@@ -1,0 +1,71 @@
+﻿@model List<WebApplication5.Models.Seat>
+@{
+    var flight = ViewBag.Flight as WebApplication5.Models.Flight;
+    ViewBag.Title = "Uçuş Manifestosu | Hasan Airlines";
+}
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<div class="p-10 max-w-5xl mx-auto bg-white min-h-screen shadow-2xl print:shadow-none print:p-0 font-sans">
+    <div class="flex justify-between items-center border-b-4 border-slate-900 pb-8 mb-8">
+        <div>
+            <h1 class="text-4xl font-black italic uppercase tracking-tighter text-slate-900">Uçuş Manifestosu</h1>
+            <p class="text-slate-500 font-bold mt-2 uppercase italic tracking-widest text-xs">Hasan Airlines | Operasyonel Veri Dökümü</p>
+        </div>
+        <div class="text-right">
+            <div class="bg-slate-900 text-white px-6 py-2 rounded-xl font-black text-xl italic mb-2">#@flight.FlightNumber</div>
+            <p class="text-[10px] font-bold text-slate-400">@DateTime.Now.ToString("dd.MM.yyyy HH:mm") tarihinde oluşturuldu</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-8 mb-10 bg-slate-50 p-6 rounded-3xl border border-slate-200">
+        <div>
+            <p class="text-[10px] font-black text-slate-400 uppercase">Güzergah</p>
+            <p class="text-lg font-black text-slate-800 italic uppercase">@flight.Departure → @flight.Arrival</p>
+        </div>
+        <div>
+            <p class="text-[10px] font-black text-slate-400 uppercase">Sefer Tarihi</p>
+            <p class="text-lg font-black text-slate-800 italic uppercase">@flight.FlightDate.ToString("g")</p>
+        </div>
+        <div class="text-right">
+            <p class="text-[10px] font-black text-slate-400 uppercase">Bilet Ücreti</p>
+            <p class="text-lg font-black text-blue-600 italic uppercase">@flight.BasePrice.ToString("C2")</p>
+        </div>
+    </div>
+
+    <table class="w-full text-left border-collapse mb-10">
+        <thead>
+            <tr class="bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest">
+                <th class="p-4 rounded-l-xl italic">Koltuk</th>
+                <th class="p-4 italic">Yolcu Adı</th>
+                <th class="p-4 italic">Statü</th>
+                <th class="p-4 rounded-r-xl italic text-right">İşlem ID</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 italic">
+            @foreach (var seat in Model.Where(s => s.IsOccupied || !string.IsNullOrEmpty(s.OccupantName)))
+            {
+                <tr class="hover:bg-slate-50 transition-all font-bold text-sm text-slate-700">
+                    <td class="p-4 font-black text-slate-900">@seat.Id</td>
+                    <td class="p-4 uppercase">@(string.IsNullOrEmpty(seat.OccupantName) ? "BOŞ" : seat.OccupantName)</td>
+                    <td class="p-4">
+                        @if (seat.Status == "Confirmed")
+                        {<span class="text-emerald-600">✓ ONAYLI</span> }
+                        else if (seat.Status == "Pending")
+                        { <span class="text-orange-500">⏳ BEKLEMEDE</span> }
+                        else
+                        { <span class="text-red-500">✖ REDDEDİLDİ</span>}
+                    </td>
+                    <td class="p-4 text-right text-xs text-slate-400">#@seat.AutoId</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="border-t-4 border-slate-900 pt-8 flex justify-between items-center">
+        <button onclick="window.print()" class="print:hidden bg-slate-900 text-white px-10 py-4 rounded-2xl font-black uppercase italic shadow-xl hover:bg-slate-800 transition-all active:scale-95">
+            📄 Yazdır / PDF Kaydet
+        </button>
+        <p class="text-xs font-bold text-slate-400 italic">Hasan Airlines Yönetim Sistemi tarafından üretilmiştir patron.</p>
+    </div>
+</div>

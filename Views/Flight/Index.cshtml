@@ -1,0 +1,179 @@
+﻿@model List<WebApplication5.Models.Flight>
+@{
+    var isAdmin = Session["IsAdmin"] != null;
+    var isUserLoggedIn = Session["UserId"] != null;
+    var currentUserName = Session["UserName"]?.ToString();
+    ViewBag.Title = "Hasan Airlines | Uçuş Seferleri";
+}
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<nav class="bg-slate-900 text-white p-5 flex justify-between items-center shadow-2xl sticky top-0 z-40 border-b-4 border-blue-600">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center font-black text-white text-lg italic shadow-lg shadow-blue-600/20 select-none">H</div>
+            <h1 class="text-2xl font-black italic text-blue-400 tracking-tighter uppercase hidden sm:block">HASAN AIRLINES</h1>
+        </div>
+
+        <div class="flex items-center gap-3">
+            @if (!isAdmin && !isUserLoggedIn)
+            {
+                <button onclick="openModal('loginModal')" class="bg-slate-800 hover:bg-slate-700 hover:text-blue-400 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-200 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95">
+                    <span class="text-xs">👤</span> Yolcu Girişi
+                </button>
+                <button onclick="openModal('registerModal')" class="bg-slate-800 hover:bg-slate-700 hover:text-emerald-400 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-200 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95">
+                    <span class="text-xs">📝</span> Kayıt Ol
+                </button>
+                <button onclick="openModal('loginModal')" class="bg-slate-800 hover:bg-slate-700 hover:text-orange-400 px-4 py-2.5 rounded-xl border border-slate-700 text-orange-400 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95">
+                    <span class="text-xs">🔐</span> Admin Girişi
+                </button>
+            }
+            else
+            {
+                <a href="@Url.Action("MyTickets", "Flight")" class="bg-slate-800 hover:bg-slate-700 hover:text-blue-400 px-4 py-2.5 rounded-xl border border-slate-700 text-slate-200 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95 decoration-none">
+                    <span>🎫</span> Biletlerim
+                </a>
+
+                if (isAdmin)
+                {
+                    <a href="@Url.Action("AdminPanel", "Flight")" class="bg-slate-800 hover:bg-slate-700 hover:text-orange-400 px-4 py-2.5 rounded-xl border border-slate-700 text-orange-400 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95 decoration-none">
+                        <span>⚙️</span> Yönetim Paneli
+                    </a>
+                }
+
+                <a href="@Url.Action("Logout", "Flight")" class="bg-slate-800 hover:bg-red-950 hover:text-red-400 px-4 py-2.5 rounded-xl border border-slate-700 text-red-500 font-black text-[11px] transition-all uppercase italic tracking-widest flex items-center gap-2 shadow-md active:scale-95 decoration-none">
+                    <span>❌</span> Çıkış Yap
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (isUserLoggedIn || isAdmin)
+    {
+        <div class="flex items-center gap-4 bg-slate-800/50 px-5 py-2.5 rounded-2xl border border-slate-700 shadow-inner">
+            <span class="text-[10px] font-black text-green-400 uppercase italic tracking-widest select-none">HOŞ GELDİN, @currentUserName</span>
+        </div>
+    }
+</nav>
+
+<div class="container mx-auto p-10">
+    <h2 class="text-4xl font-black text-slate-800 uppercase italic mb-10 tracking-tighter border-l-8 border-blue-600 pl-6">Aktif Uçuş Seferleri</h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        @foreach (var flight in Model)
+        {
+            <div class="bg-white rounded-[40px] shadow-xl overflow-hidden border border-slate-100 hover:shadow-2xl transition-all group">
+                <div class="bg-slate-900 p-6 text-white flex justify-between items-center">
+                    <span class="bg-blue-600 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest">@flight.FlightNumber</span>
+                    <span class="text-xs font-bold text-slate-400">@flight.FlightDate.ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+                <div class="p-8">
+                    <div class="flex justify-between items-center mb-8">
+                        <div class="text-center">
+                            <p class="text-[10px] font-black text-slate-400 uppercase">Kalkış</p>
+                            <p class="text-2xl font-black text-slate-800 italic">@flight.Departure</p>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center px-4">
+                            <div class="h-[2px] flex-1 bg-slate-100 relative">
+                                <div class="absolute inset-0 bg-blue-500 w-0 group-hover:w-full transition-all duration-700"></div>
+                            </div>
+                            <span class="mx-2 text-blue-500">✈</span>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-[10px] font-black text-slate-400 uppercase">Varış</p>
+                            <p class="text-2xl font-black text-slate-800 italic">@flight.Arrival</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-end">
+                        <div>
+                            <p class="text-[10px] font-black text-slate-400 uppercase">Fiyat</p>
+                            <p class="text-xl font-black text-blue-600 italic">@flight.BasePrice.ToString("C2")</p>
+                        </div>
+
+                        @if (isUserLoggedIn || isAdmin)
+                        {
+                            <a href="@Url.Action("SelectSeats", "Flight", new { flightId = flight.Id })"
+                               class="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black text-xs hover:bg-blue-600 transition-all uppercase tracking-widest shadow-lg active:scale-95">
+                                Koltuk Seç →
+                            </a>
+                        }
+                        else
+                        {
+                            <button onclick="openModal('loginModal')"
+                                    class="bg-slate-900 text-white px-8 py-3 rounded-2xl font-black text-xs hover:bg-blue-600 transition-all uppercase tracking-widest shadow-lg active:scale-95">
+                                Koltuk Seç →
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div id="loginModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-sm rounded-[50px] p-10 shadow-2xl border-t-8 border-blue-600 animate-in zoom-in duration-200">
+        <h3 class="text-3xl font-black text-slate-800 uppercase italic mb-2 tracking-tighter">Giriş Yap</h3>
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-8 italic">Sisteme bağlan patron!</p>
+        <div class="space-y-4">
+            <input id="l_u" type="text" placeholder="Kullanıcı Adı" class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-blue-600 font-bold text-sm">
+            <input id="l_p" type="password" placeholder="Şifre" class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-blue-600 font-bold text-sm">
+            <button onclick="doLogin()" class="w-full bg-blue-600 text-white py-5 rounded-[25px] font-black uppercase tracking-widest italic shadow-lg hover:bg-blue-700 transition-all active:scale-95">Girişi Tamamla</button>
+            <button onclick="closeModal('loginModal')" class="w-full text-slate-400 font-bold text-[10px] uppercase tracking-widest">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<div id="registerModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 p-4">
+    <div class="bg-white w-full max-w-sm rounded-[50px] p-10 shadow-2xl border-t-8 border-emerald-500 animate-in zoom-in duration-200">
+        <h3 class="text-3xl font-black text-slate-800 uppercase italic mb-2 tracking-tighter">Kayıt Ol</h3>
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-8 italic">Yeni yolcu kaydı oluştur</p>
+        <div class="space-y-4">
+            <input id="r_u" type="text" placeholder="Ad Soyad" class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-emerald-500 font-bold text-sm">
+            <input id="r_p" type="password" placeholder="Şifre" class="w-full bg-slate-50 border-2 border-slate-100 p-4 rounded-2xl outline-none focus:border-emerald-500 font-bold text-sm">
+            <button onclick="doRegister()" class="w-full bg-emerald-500 text-white py-5 rounded-[25px] font-black uppercase tracking-widest italic shadow-lg hover:bg-emerald-600 transition-all active:scale-95">Kaydı Bitir</button>
+            <button onclick="closeModal('registerModal')" class="w-full text-slate-400 font-bold text-[10px] uppercase tracking-widest">Geri Dön</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function doLogin() {
+        const u = document.getElementById('l_u').value;
+        const p = document.getElementById('l_p').value;
+        if(!u || !p) return;
+
+        fetch('@Url.Action("Login", "Flight")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `u=${encodeURIComponent(u)}&p=${encodeURIComponent(p)}`
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) location.reload();
+            else alert("Bilgiler hatalı!");
+        });
+    }
+
+    function doRegister() {
+        const u = document.getElementById('r_u').value;
+        const p = document.getElementById('r_p').value;
+        if(!u || !p) return;
+
+        fetch('@Url.Action("Register", "Flight")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `fullName=${encodeURIComponent(u)}&password=${encodeURIComponent(p)}`
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                alert("Kaydın yapıldı , şimdi giriş yapabilirsin!");
+                location.reload();
+            }
+        });
+    }
+</script>
